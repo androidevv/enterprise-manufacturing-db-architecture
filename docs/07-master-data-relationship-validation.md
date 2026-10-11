@@ -1,4 +1,4 @@
-﻿# Master-Data Relationship Validation
+# Master-Data Relationship Validation
 
 ## 1. Environment
 
@@ -59,3 +59,42 @@ The validation confirms that:
 ## 6. Scope and Limitations
 
 This is a point-in-time validation of the existing MFG_OWNER schema. It does not establish concurrency safety, authorization controls, performance, deployment repeatability, backup/recovery readiness, or the absence of every possible data-quality issue. Future changes should be followed by rerunning the relevant validation queries.
+
+## 7. Unified Validation Entry Point
+
+The master-data checks can be executed through a single SQL*Plus entry point:
+
+`tests/sql/run_master_data_validation.sql`
+
+The script consolidates the following checks:
+
+1. Existing master-table schema validation using `database/ddl/02_validate_master_tables.sql`.
+2. Row counts for all seven master-data tables.
+3. Verification of the three expected foreign-key mappings, including enabled and validated status.
+4. Read-only orphan-record checks for the three foreign-key relationships.
+
+### Execution
+
+Run the command from the repository root using the `MFG_OWNER` account connected to `FREEPDB1`:
+
+```powershell
+sqlplus -L MFG_OWNER@localhost:1521/FREEPDB1 "@C:\AI-Engineer\enterprise-manufacturing-db-architecture\tests\sql\run_master_data_validation.sql"
+```
+
+Enter the database password when prompted. The entry point is intended to be read-only and terminates with an error if a checked validation fails.
+
+### Validation Result
+
+The entry point completed successfully and printed:
+
+`=== MASTER-DATA VALIDATION PASSED ===`
+
+The observed schema counts, row counts, foreign-key mappings, and orphan checks matched the expected results documented above.
+
+### Version-Control Evidence
+
+- **Commit:** `88efc10`
+- **Commit message:** `Add unified master-data validation entry point`
+- **Script:** `tests/sql/run_master_data_validation.sql`
+
+The commit was verified locally. This records local Git evidence; it does not imply that the change has been pushed to GitHub.
