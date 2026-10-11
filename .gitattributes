@@ -1,0 +1,7 @@
+# Normalize text files to LF in the Git repository.
+* text=auto eol=lf
+
+# Windows scripts retain Windows-style line endings in the working copy.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
