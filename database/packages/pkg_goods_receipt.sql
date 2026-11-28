@@ -68,12 +68,14 @@ CREATE OR REPLACE PACKAGE BODY PKG_GOODS_RECEIPT AS
             );
         END IF;
 
-        SELECT NVL(SUM(RECEIVED_QTY), 0)
+          SELECT NVL(SUM(grl.RECEIVED_QTY), 0)
           INTO l_received_qty
-          FROM GOODS_RECEIPT_LINES
-         WHERE PO_ID = p_po_id
-           AND PO_LINE_ID = p_po_line_id;
-
+          FROM GOODS_RECEIPT_LINES grl
+          JOIN GOODS_RECEIPTS gr
+            ON gr.RECEIPT_ID = grl.RECEIPT_ID
+         WHERE grl.PO_ID = p_po_id
+           AND grl.PO_LINE_ID = p_po_line_id
+           AND gr.STATUS <> 'CANCELLED';
         IF l_received_qty + p_received_qty > l_ordered_qty THEN
             RAISE_APPLICATION_ERROR(
                 -20044,
