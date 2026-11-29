@@ -2,11 +2,9 @@
 
 ## Project Overview
 
-Design and implement a modular Oracle-based enterprise database architecture
-for a manufacturing organization.
+Design and implement a modular Oracle-based enterprise database architecture for a manufacturing organization.
 
-The architecture will integrate organization master data, human resources,
-payroll, procurement, inventory, finance, fleet management, and reporting.
+The architecture integrates enterprise master data, procurement, inventory, bill of materials, and production execution, with a foundation for future HR, payroll, finance, fleet management, and reporting domains.
 
 ## Technology Stack
 
@@ -31,25 +29,32 @@ payroll, procurement, inventory, finance, fleet management, and reporting.
 
 ## Implementation Principle
 
-Requirements and architecture decisions will be documented before
-production schema implementation. All performance and reliability claims
-must be supported by reproducible tests.
+Requirements and architecture decisions will be documented before database implementation. All performance and reliability claims must be supported by reproducible tests.
 
 ## Current Implementation Status
 
 ### Implemented and validated
 
 - Seven enterprise master-data tables.
-- Four procurement and goods-receipt tables.
+- Procurement and goods-receipt management.
 - Primary, unique, and foreign-key constraints and business checks.
 - Compound trigger for goods-receipt quantity validation.
-- Reusable PL/SQL goods-receipt package.
-- SQL*Plus installation entry point and PowerShell launcher.
-- Fresh-schema deployment validation in a dedicated test schema.
-- Functional tests for accepted receipts and rejected over-receipts.
+- Reusable PL/SQL goods-receipt packages.
+- Inventory movement ledger and derived stock-balance view.
+- Bill of Materials (BOM) management.
+- Production-order lifecycle management.
+- Frozen production-order material requirements.
+- Production material issue transactions and inventory deductions.
+- Partial finished-goods output transactions and inventory additions.
+- Automatic production-order completion when planned output is reached.
+- Three-decimal quantity precision enforced by package validations and database constraints.
+- Duplicate-posting prevention and transaction savepoint handling.
+- SQL*Plus installation and validation workflows.
+- Functional and negative testing in the dedicated test schema.
 
 ### Remaining work
 
+- Repeatable automated production-execution test suite.
 - Concurrency and transaction-boundary testing.
 - Application-role security and least-privilege grants.
 - Repeatable deployment and migration strategy.
@@ -57,4 +62,10 @@ must be supported by reproducible tests.
 - Backup and recovery validation.
 - Additional enterprise domains and reporting.
 
-See `docs/06-fresh-install-validation.md` for deployment and functional-test evidence.
+## Milestone Documentation
+
+- `docs/06-fresh-install-validation.md` — deployment and functional-test evidence.
+- `docs/09-controlled-goods-receipt-posting.md` — inventory ledger introduction and controlled receipt posting.
+- `docs/10-production-execution-validation.md` — production material issue, output posting, and inventory integration.
+
+All database implementation and testing must remain isolated to `MFG_DEPLOY_TEST` / `FREEPDB1`. Production schemas are outside the scope of this project.

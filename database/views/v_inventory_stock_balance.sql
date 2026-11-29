@@ -1,4 +1,4 @@
--- Milestone 3: Derived inventory stock balance.
+-- M4.4: Derived inventory stock balance.
 -- Install only in MFG_DEPLOY_TEST / FREEPDB1.
 
 DECLARE
@@ -22,12 +22,20 @@ SELECT
     WAREHOUSE_ID,
     SUM(
         CASE MOVEMENT_TYPE
-            WHEN 'RECEIPT' THEN QUANTITY
-            WHEN 'RETURN'  THEN QUANTITY
-            WHEN 'ISSUE'   THEN -QUANTITY
+            WHEN 'RECEIPT'           THEN QUANTITY
+            WHEN 'RETURN'            THEN QUANTITY
+            WHEN 'PRODUCTION_OUTPUT' THEN QUANTITY
+            WHEN 'ISSUE'             THEN -QUANTITY
+            WHEN 'PRODUCTION_ISSUE'  THEN -QUANTITY
             ELSE 0
         END
     ) AS ON_HAND_QTY
 FROM INVENTORY_MOVEMENTS
-WHERE MOVEMENT_TYPE IN ('RECEIPT', 'ISSUE', 'RETURN')
+WHERE MOVEMENT_TYPE IN (
+    'RECEIPT',
+    'ISSUE',
+    'RETURN',
+    'PRODUCTION_ISSUE',
+    'PRODUCTION_OUTPUT'
+)
 GROUP BY ITEM_ID, WAREHOUSE_ID;
