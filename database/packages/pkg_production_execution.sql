@@ -1,4 +1,4 @@
-﻿
+
 -- ============================================================
 -- M4.4 - PRODUCTION EXECUTION PACKAGE
 -- Target: MFG_DEPLOY_TEST / FREEPDB1 only
@@ -655,6 +655,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_PRODUCTION_EXECUTION AS
         v_new_completed   NUMBER;
         v_locked_item_id  ITEMS.ITEM_ID%TYPE;
         v_new_status      PRODUCTION_ORDERS.ORDER_STATUS%TYPE;
+        v_quality_count   PLS_INTEGER;
     BEGIN
         SAVEPOINT PE_POST_OUTPUT_SP;
 
@@ -771,6 +772,23 @@ CREATE OR REPLACE PACKAGE BODY PKG_PRODUCTION_EXECUTION AS
         FROM ITEMS
         WHERE ITEM_ID = v_item_id
         FOR UPDATE;
+
+        -- M5.1 QUALITY GATE:
+        -- Production output requires one matching PASS inspection.
+        SELECT COUNT(*)
+          INTO v_quality_count
+          FROM QUALITY_INSPECTIONS
+         WHERE PRODUCTION_OUTPUT_ID = p_production_output_id
+           AND INSPECTION_TYPE = 'PRODUCTION'
+           AND INSPECTION_STATUS = 'PASS'
+           AND INSPECTED_QTY = v_output_qty;
+
+        IF v_quality_count <> 1 THEN
+            RAISE_APPLICATION_ERROR(
+                -20049,
+                'Production output posting blocked: a matching PASS quality inspection is required.'
+            );
+        END IF;
 
         -- Create production output inventory movement.
         INSERT INTO INVENTORY_MOVEMENTS (

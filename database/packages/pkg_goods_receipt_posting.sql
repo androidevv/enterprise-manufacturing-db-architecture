@@ -48,6 +48,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_GOODS_RECEIPT_POSTING AS
         l_received_qty   NUMBER;
         l_line_count     PLS_INTEGER;
         l_movement_count PLS_INTEGER;
+        l_quality_exception_count PLS_INTEGER;
     BEGIN
         SAVEPOINT GR_POST_RECEIPT_SP;
 
@@ -148,6 +149,30 @@ CREATE OR REPLACE PACKAGE BODY PKG_GOODS_RECEIPT_POSTING AS
                 );
             END IF;
         END LOOP;
+
+        -- M5.1 QUALITY GATE:
+        -- Every receipt line must have exactly one matching PASS inspection.
+        -- The unique source index on QUALITY_INSPECTIONS enforces one row per line.
+        SELECT COUNT(*)
+          INTO l_quality_exception_count
+          FROM GOODS_RECEIPT_LINES grl
+          LEFT JOIN QUALITY_INSPECTIONS qi
+            ON qi.RECEIPT_LINE_ID = grl.RECEIPT_LINE_ID
+           AND qi.INSPECTION_TYPE = 'INCOMING'
+         WHERE grl.RECEIPT_ID = p_receipt_id
+           AND (
+               qi.INSPECTION_ID IS NULL
+               OR qi.INSPECTION_STATUS <> 'PASS'
+               OR qi.INSPECTED_QTY IS NULL
+               OR qi.INSPECTED_QTY <> grl.RECEIVED_QTY
+           );
+
+        IF l_quality_exception_count > 0 THEN
+            RAISE_APPLICATION_ERROR(
+                -20057,
+                'Receipt posting blocked: every receipt line requires a matching PASS quality inspection.'
+            );
+        END IF;
 
         -- Derive item and warehouse from authoritative source rows.
         INSERT INTO INVENTORY_MOVEMENTS (
