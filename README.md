@@ -51,6 +51,10 @@ Requirements and architecture decisions will be documented before database imple
 - Duplicate-posting prevention and transaction savepoint handling.
 - SQL*Plus installation and validation workflows.
 - Functional and negative testing in the dedicated test schema.
+- Quality inspection and nonconformance management.
+- Quality gates for inventory posting.
+- Database security architecture and privilege validation.
+- Production-output and inventory-ledger reconciliation.
 
 ### Remaining work
 
@@ -67,5 +71,7 @@ Requirements and architecture decisions will be documented before database imple
 - `docs/06-fresh-install-validation.md` — deployment and functional-test evidence.
 - `docs/09-controlled-goods-receipt-posting.md` — inventory ledger introduction and controlled receipt posting.
 - `docs/10-production-execution-validation.md` — production material issue, output posting, and inventory integration.
+- `docs/11-quality-management-and-security.md` — quality management, nonconformance workflows, and database security.
+- `docs/12-production-inventory-ledger-reconciliation.md` — cross-milestone production and inventory reconciliation.
 
 All database implementation and testing must remain isolated to `MFG_DEPLOY_TEST` / `FREEPDB1`. Production schemas are outside the scope of this project.
