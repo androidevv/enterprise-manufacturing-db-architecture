@@ -1,0 +1,187 @@
+-- Milestone 6: Manufacturing regression preflight.
+-- Target: MFG_DEPLOY_TEST / FREEPDB1 only.
+-- Read-only: no application DML or DDL.
+
+WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+WHENEVER OSERROR EXIT FAILURE
+
+SET SERVEROUTPUT ON
+SET VERIFY OFF
+SET FEEDBACK ON
+SET PAGESIZE 100
+SET LINESIZE 220
+
+COLUMN SESSION_USER FORMAT A20
+COLUMN CONTAINER_NAME FORMAT A20
+COLUMN OBJECT_TYPE FORMAT A15
+COLUMN OBJECT_NAME FORMAT A40
+COLUMN STATUS FORMAT A10
+COLUMN MOVEMENT_TYPE FORMAT A30
+
+PROMPT
+PROMPT === M6 REGRESSION PREFLIGHT ===
+
+PROMPT
+PROMPT === 1. CONNECTION SAFETY GUARD ===
+
+DECLARE
+    l_user      VARCHAR2(128);
+    l_container VARCHAR2(128);
+BEGIN
+    l_user := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    l_container := SYS_CONTEXT('USERENV', 'CON_NAME');
+
+    DBMS_OUTPUT.PUT_LINE('SESSION_USER: ' || l_user);
+    DBMS_OUTPUT.PUT_LINE('CONTAINER:    ' || l_container);
+
+    IF l_user <> 'MFG_DEPLOY_TEST'
+       OR l_container <> 'FREEPDB1'
+    THEN
+        RAISE_APPLICATION_ERROR(
+            -20601,
+            'SAFETY STOP: expected MFG_DEPLOY_TEST in FREEPDB1.'
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('PASS: Connection target verified.');
+END;
+/
+
+PROMPT
+PROMPT === 2. REQUIRED APPLICATION OBJECTS ===
+
+SELECT
+    OBJECT_TYPE,
+    OBJECT_NAME,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME IN (
+    'PKG_BOM_MANAGEMENT',
+    'PKG_GOODS_RECEIPT',
+    'PKG_GOODS_RECEIPT_POSTING',
+    'PKG_PRODUCTION_EXECUTION',
+    'PKG_PRODUCTION_ORDER',
+    'PKG_QUALITY_INSPECTION',
+    'PKG_QUALITY_NONCONFORMANCE',
+    'BOM_COMPONENTS',
+    'BOM_HEADERS',
+    'GOODS_RECEIPTS',
+    'GOODS_RECEIPT_LINES',
+    'INVENTORY_MOVEMENTS',
+    'PRODUCTION_MATERIAL_ISSUES',
+    'PRODUCTION_MATERIAL_ISSUE_LINES',
+    'PRODUCTION_ORDERS',
+    'PRODUCTION_ORDER_MATERIALS',
+    'PRODUCTION_OUTPUTS',
+    'PURCHASE_ORDERS',
+    'PURCHASE_ORDER_LINES',
+    'QUALITY_INSPECTIONS',
+    'QUALITY_NONCONFORMANCES',
+    'V_INVENTORY_STOCK_BALANCE'
+)
+ORDER BY OBJECT_TYPE, OBJECT_NAME;
+
+DECLARE
+    l_required_count PLS_INTEGER;
+BEGIN
+    SELECT COUNT(*)
+      INTO l_required_count
+      FROM USER_OBJECTS
+     WHERE STATUS = 'VALID'
+       AND (
+            (OBJECT_TYPE = 'PACKAGE' AND OBJECT_NAME IN (
+                'PKG_BOM_MANAGEMENT',
+                'PKG_GOODS_RECEIPT',
+                'PKG_GOODS_RECEIPT_POSTING',
+                'PKG_PRODUCTION_EXECUTION',
+                'PKG_PRODUCTION_ORDER',
+                'PKG_QUALITY_INSPECTION',
+                'PKG_QUALITY_NONCONFORMANCE'
+            ))
+         OR (OBJECT_TYPE = 'PACKAGE BODY' AND OBJECT_NAME IN (
+                'PKG_BOM_MANAGEMENT',
+                'PKG_GOODS_RECEIPT',
+                'PKG_GOODS_RECEIPT_POSTING',
+                'PKG_PRODUCTION_EXECUTION',
+                'PKG_PRODUCTION_ORDER',
+                'PKG_QUALITY_INSPECTION',
+                'PKG_QUALITY_NONCONFORMANCE'
+            ))
+         OR (OBJECT_TYPE = 'TABLE' AND OBJECT_NAME IN (
+                'BOM_COMPONENTS',
+                'BOM_HEADERS',
+                'GOODS_RECEIPTS',
+                'GOODS_RECEIPT_LINES',
+                'INVENTORY_MOVEMENTS',
+                'PRODUCTION_MATERIAL_ISSUES',
+                'PRODUCTION_MATERIAL_ISSUE_LINES',
+                'PRODUCTION_ORDERS',
+                'PRODUCTION_ORDER_MATERIALS',
+                'PRODUCTION_OUTPUTS',
+                'PURCHASE_ORDERS',
+                'PURCHASE_ORDER_LINES',
+                'QUALITY_INSPECTIONS',
+                'QUALITY_NONCONFORMANCES'
+            ))
+         OR (OBJECT_TYPE = 'VIEW'
+             AND OBJECT_NAME = 'V_INVENTORY_STOCK_BALANCE')
+       );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Valid required objects: ' || l_required_count || ' of 29'
+    );
+
+    IF l_required_count <> 29 THEN
+        RAISE_APPLICATION_ERROR(
+            -20602,
+            'Required application objects are missing or invalid.'
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('PASS: Required objects verified.');
+END;
+/
+
+PROMPT
+PROMPT === 3. INVALID SCHEMA OBJECTS ===
+
+SELECT OBJECT_TYPE, OBJECT_NAME, STATUS
+FROM USER_OBJECTS
+WHERE STATUS <> 'VALID'
+ORDER BY OBJECT_TYPE, OBJECT_NAME;
+
+DECLARE
+    l_invalid_count PLS_INTEGER;
+BEGIN
+    SELECT COUNT(*)
+      INTO l_invalid_count
+      FROM USER_OBJECTS
+     WHERE STATUS <> 'VALID';
+
+    DBMS_OUTPUT.PUT_LINE('Invalid object count: ' || l_invalid_count);
+
+    IF l_invalid_count <> 0 THEN
+        RAISE_APPLICATION_ERROR(
+            -20603,
+            'Invalid schema objects detected.'
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('PASS: No invalid schema objects.');
+END;
+/
+
+PROMPT
+PROMPT === 4. CURRENT INVENTORY MOVEMENT BASELINE ===
+
+SELECT
+    MOVEMENT_TYPE,
+    COUNT(*) AS MOVEMENT_COUNT
+FROM INVENTORY_MOVEMENTS
+GROUP BY MOVEMENT_TYPE
+ORDER BY MOVEMENT_TYPE;
+
+PROMPT
+PROMPT === M6 PREFLIGHT PASSED ===
+
+EXIT SUCCESS ROLLBACK

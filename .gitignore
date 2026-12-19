@@ -1,0 +1,5 @@
+# Milestone 6 - Generated regression execution logs
+/results/regression/
+
+# Local backup snapshots - preserve outside version control
+/backups/
