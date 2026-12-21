@@ -184,4 +184,4 @@ ORDER BY MOVEMENT_TYPE;
 PROMPT
 PROMPT === M6 PREFLIGHT PASSED ===
 
-EXIT SUCCESS ROLLBACK
+-- Exit is managed by the regression runner.

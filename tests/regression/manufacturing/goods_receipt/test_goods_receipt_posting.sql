@@ -432,4 +432,4 @@ EXCEPTION
 END;
 /
 
-EXIT SUCCESS ROLLBACK
+-- Exit is managed by the regression runner.
