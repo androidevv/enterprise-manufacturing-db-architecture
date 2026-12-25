@@ -1,4 +1,4 @@
-﻿# Enterprise Manufacturing Database Architecture
+# Enterprise Manufacturing Database Architecture
 
 ## Project Overview
 
@@ -73,5 +73,6 @@ Requirements and architecture decisions will be documented before database imple
 - `docs/10-production-execution-validation.md` — production material issue, output posting, and inventory integration.
 - `docs/11-quality-management-and-security.md` — quality management, nonconformance workflows, and database security.
 - `docs/12-production-inventory-ledger-reconciliation.md` — cross-milestone production and inventory reconciliation.
+- `docs/13-regression-framework.md` — automated manufacturing regression execution, safety controls, and repeatability validation.
 
 All database implementation and testing must remain isolated to `MFG_DEPLOY_TEST` / `FREEPDB1`. Production schemas are outside the scope of this project.
